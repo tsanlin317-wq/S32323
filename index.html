@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pink Boutique - v28 (Final Stable)</title>
+    <style>
+        :root { --pink-bg: #fdf2f8; --pink-main: #ff85c0; --pink-dark: #d53f8c; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--pink-bg); padding: 10px; margin: 0; font-weight: 900; color: #4a5568; }
+        .greeting { background: linear-gradient(135deg, #f687b3, #d53f8c); color: white; padding: 15px; border-radius: 15px; text-align: center; margin-bottom: 10px; }
+        .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+        .sum-card { padding: 12px 5px; border-radius: 12px; color: white; text-align: center; font-size: 0.75rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card { background: white; padding: 15px; border-radius: 20px; margin-bottom: 15px; border: 2.5px solid #fbcfe8; }
+        h2 { color: var(--pink-dark); text-align: center; font-size: 1rem; margin: 0 0 10px 0; }
+        input { width: 100%; padding: 12px; margin: 5px 0; border-radius: 12px; border: 2px solid #fbcfe8; box-sizing: border-box; font-weight: 900; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; table-layout: fixed; }
+        th { background: #fce7f3; padding: 8px 2px; border: 1px solid #fbcfe8; font-size: 0.6rem; }
+        td { padding: 8px 2px; border: 1px solid #fbcfe8; text-align: center; font-size: 0.65rem; background: #fff; overflow-wrap: break-word; }
+        .display-img { width: 45px; height: 45px; border-radius: 8px; object-fit: cover; background: #eee; }
+        .btn-sell { background: #3182ce; color: white; border: none; padding: 8px; border-radius: 8px; width: 100%; cursor: pointer; font-weight: 900; margin-bottom: 4px; }
+        .btn-plus { background: #ed64a6; color: white; border: none; padding: 8px; border-radius: 8px; width: 100%; cursor: pointer; font-weight: 900; }
+        .modal { display: none; position: fixed; z-index: 200; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); }
+        .modal-content { background: var(--pink-bg); margin: 5% auto; padding: 15px; width: 90%; max-height: 85vh; overflow-y: auto; border-radius: 20px; border: 3px solid var(--pink-main); position: relative; }
+        .close-btn { float: right; font-size: 28px; cursor: pointer; color: var(--pink-dark); font-weight: bold; }
+        #loading { display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.8); z-index: 300; justify-content: center; align-items: center; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div id="loading">⚙️ ခဏစောင့်ပေးပါ...</div>
+
+<div class="container">
+    <div class="greeting">🌸 PINK BOUTIQUE - v28 🌸</div>
+
+    <div class="summary-grid">
+        <div class="sum-card" style="background: #3182ce;">📅 ယနေ့ရောင်းရ<br><span id="todayRev">0</span></div>
+        <div class="sum-card" style="background: #38a169;">📅 ယနေ့မြတ်<br><span id="todayProfit">0</span></div>
+        <div class="sum-card" style="background: #5a67d8;">🗓️ လချုပ်ရောင်းရ<br><span id="monthRev">0</span></div>
+        <div class="sum-card" style="background: #805ad5;">🗓️ လချုပ်မြတ်<br><span id="monthProfit">0</span></div>
+    </div>
+
+    <button style="width:100%; padding:12px; background:#6b46c1; color:white; border:none; border-radius:12px; font-weight:900; margin-bottom:10px;" onclick="openModal('logModal')">📜 အရောင်းမှတ်တမ်း ကြည့်ရန်</button>
+
+    <div class="card">
+        <h2>➕ ပစ္စည်းအသစ်ထည့် / ပေါင်း</h2>
+        <input type="text" id="itemName" placeholder="အထည်အမည်">
+        <div style="display:flex; gap:5px;"><input type="number" id="buyP" placeholder="ဝယ်ဈေး"><input type="number" id="sellP" placeholder="ရောင်းဈေး"></div>
+        <input type="number" id="qty" placeholder="အရေအတွက်">
+        <button style="width:100%; padding:15px; background:var(--pink-main); color:white; border:none; border-radius:12px; font-weight:900;" onclick="handleAddItem()">စာရင်းသွင်းမည် ✨</button>
+    </div>
+
+    <div class="card">
+        <h2>📦 လက်ကျန်စာရင်း</h2>
+        <table>
+            <thead><tr><th style="width:40%;">အမည်</th><th style="width:30%;">ဈေးနှုန်း</th><th style="width:10%;">ကျန်</th><th style="width:20%;">Action</th></tr></thead>
+            <tbody id="inventoryBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<div id="logModal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeModal('logModal')">&times;</span>
+        <h2>📜 အရောင်းမှတ်တမ်း</h2>
+        <div id="salesLogs"></div>
+    </div>
+</div>
+
+<script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw6EBppZ4P31NBX6pbtZqJoJv-YGQiRlNmidpI8aPGQ_pMAubswk8BcSoc37xoZMSAUug/exec";
+    let allInventory = [];
+
+    function openModal(id) { document.getElementById(id).style.display = 'block'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    async function loadData() {
+        document.getElementById('loading').style.display = 'flex';
+        try {
+            const res = await fetch(SCRIPT_URL);
+            const data = await res.json();
+            allInventory = data.inventory || [];
+            renderInventory(allInventory);
+            renderLogs(data.logs || []);
+        } catch(e) { alert("Error loading data!"); }
+        document.getElementById('loading').style.display = 'none';
+    }
+
+    function renderInventory(items) {
+        const body = document.getElementById('inventoryBody');
+        body.innerHTML = items.map(i => {
+            const q = Number(i.qty) || 0;
+            return `<tr>
+                <td style="text-align:left;">${i.name}</td>
+                <td>${Number(i.buy).toLocaleString()}<br>${Number(i.sell).toLocaleString()}</td>
+                <td style="font-size:1rem; color:var(--pink-dark);"><b>${q}</b></td>
+                <td>
+                    <button class="btn-sell" onclick="actionPrompt('${i.id}', ${q}, ${i.buy}, ${i.sell}, 'sell')">ရောင်း</button>
+                    <button class="btn-plus" onclick="actionPrompt('${i.id}', ${q}, ${i.buy}, ${i.sell}, 'update')">ပေါင်း</button>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    async function handleAddItem() {
+        const n = document.getElementById('itemName').value.trim();
+        const b = Number(document.getElementById('buyP').value) || 0;
+        const s = Number(document.getElementById('sellP').value) || 0;
+        const q = Number(document.getElementById('qty').value) || 0;
+        if (!n || q <= 0) return alert("အမည်နှင့် အရေအတွက် မှန်အောင်ဖြည့်ပါ");
+
+        let exist = allInventory.find(i => i.name === n && Number(i.buy) === b);
+        let payload = exist 
+            ? { action: "update", id: exist.id, newQty: (Number(exist.qty) + q), sellQty: 0, profit: 0 }
+            : { action: "add", name: n, buy: b, sell: s, qty: q, img: "" };
+        
+        await sendRequest(payload);
+        document.getElementById('itemName').value = ""; document.getElementById('qty').value = "";
+    }
+
+    async function actionPrompt(id, curQty, buy, sell, type) {
+        let q = Number(prompt(type === 'sell' ? "ရောင်းမည့်အရေအတွက်?" : "ပေါင်းမည့်အရေအတွက်?", "1"));
+        if (!q) return;
+        if (type === 'sell' && curQty < q) return alert("လက်ကျန်မလောက်ပါ");
+
+        let payload = {
+            action: type,
+            id: id,
+            newQty: type === 'sell' ? (curQty - q) : (curQty + q),
+            sellQty: type === 'sell' ? q : 0,
+            profit: type === 'sell' ? (Number(sell) - Number(buy)) * q : 0
+        };
+        await sendRequest(payload);
+    }
+
+    async function sendRequest(payload) {
+        document.getElementById('loading').style.display = 'flex';
+        await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(payload) });
+        await loadData();
+    }
+
+    function renderLogs(logs) {
+        let tRev = 0, tProf = 0, mRev = 0, mProf = 0;
+        const today = new Date().toLocaleDateString();
+        const month = new Date().getMonth();
+        
+        let html = "<table><tr><th>အမည်</th><th>ရောင်းရငွေ</th><th>အမြတ်</th></tr>";
+        logs.reverse().forEach(l => {
+            const r = Number(l.sPrice) * Number(l.qty);
+            const p = Number(l.profit);
+            const d = new Date(l.date);
+            
+            if(d.toLocaleDateString() === today) { tRev += r; tProf += p; }
+            if(d.getMonth() === month) { mRev += r; mProf += p; }
+            
+            html += `<tr><td>${l.name} (${l.qty})</td><td>${r.toLocaleString()}</td><td style="color:green;">${p.toLocaleString()}</td></tr>`;
+        });
+        document.getElementById('salesLogs').innerHTML = html + "</table>";
+        document.getElementById('todayRev').innerText = tRev.toLocaleString();
+        document.getElementById('todayProfit').innerText = tProf.toLocaleString();
+        document.getElementById('monthRev').innerText = mRev.toLocaleString();
+        document.getElementById('monthProfit').innerText = mProf.toLocaleString();
+    }
+
+    loadData();
+</script>
+</body>
+</html>
